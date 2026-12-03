@@ -2,6 +2,86 @@
 
 {% block title %}Admin | Class Maker{% endblock %}
 
+{% block nav %}
+<a class="text-body" href="#classes">Classes</a>
+<a class="text-body" href="#meetings">Meetings</a>
+<a class="text-body" href="{% url 'help' %}">Help</a>
+{% endblock %}
+
 {% block content %}
-<h1>proof it works</h1>
+<h1>Student management</h1>
+
+{% for message in messages %}
+<div class="alert alert-success">{{ message }}</div>
+{% endfor %}
+{% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+
+<div class="row g-4">
+    <section class="col-md-6">
+        <h2>Add student</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ forms.student.as_div }}
+            <button class="btn btn-primary mt-2" name="action" value="student">Add student</button>
+        </form>
+    </section>
+    <section class="col-md-6">
+        <h2>Add course</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ forms.course.as_div }}
+            <button class="btn btn-primary mt-2" name="action" value="course">Add course</button>
+        </form>
+    </section>
+    <section class="col-md-6" id="classes">
+        <h2>Add a class to a student</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ forms.enrollment.as_div }}
+            <button class="btn btn-primary mt-2" name="action" value="enrollment">Add class</button>
+        </form>
+    </section>
+    <section class="col-md-6" id="meetings">
+        <h2>End school year</h2>
+        <p>This archives classes for the selected year, promotes active students in grades 9–11, and marks grade 12 students as graduated. Do this only once at the end of the school year.</p>
+        <form method="post">
+            {% csrf_token %}
+            {{ forms.rollover.as_div }}
+            <button class="btn btn-warning mt-2" name="action" value="rollover">Complete school year</button>
+        </form>
+    </section>
+</div>
+
+<h2 class="mt-5">Students</h2>
+<div class="row g-3">
+{% for student in students %}
+<section class="col-md-6">
+<div class="card h-100 border-dark border-2">
+    <div class="card-body">
+        <h3 class="h5">Name: {{ student.name }}</h3>
+        <p class="mb-1">Grade: {{ student.grade }}</p>
+        <p>Status: {% if student.graduated %}Graduated{% else %}Active{% endif %}</p>
+        <h4>Current classes</h4>
+        <ul>
+            {% for enrollment in student.current_classes %}
+            <li>{{ enrollment.course.name }} ({{ enrollment.school_year }})</li>
+            {% empty %}
+            <li>No current classes.</li>
+            {% endfor %}
+        </ul>
+        <h4>Previous classes</h4>
+        <ul>
+            {% for enrollment in student.previous_classes %}
+            <li>{{ enrollment.course.name }} ({{ enrollment.school_year }})</li>
+            {% empty %}
+            <li>No previous classes.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+</section>
+{% empty %}
+<p>No students have been added yet.</p>
+{% endfor %}
+</div>
 {% endblock %}

@@ -2,6 +2,35 @@
 
 {% block title %}Student | Class Maker{% endblock %}
 
+{% block nav %}
+<a class="text-body" href="#evaluate">Evaluate</a>
+<a class="text-body" href="#change">Change schedule</a>
+<a class="text-body" href="#past">Past schedules</a>
+<a class="text-body" href="#meeting">Book meeting</a>
+<a class="text-body" href="{% url 'help' %}">Help</a>
+{% endblock %}
+
 {% block content %}
-<h1>proof it works but im a student</h1>
+<h1 class="h3 mb-2">Future schedule</h1>
+<p id="change" class="text-body-secondary">Don't forget: no overlapping classes.</p>
+<div class="row g-4">
+    <div class="col-md-8">
+        <ul class="list-group border border-dark border-2">
+            {% for slot in slots %}
+            <li class="list-group-item py-3">&nbsp;</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div class="col-md-4">
+        <div class="border border-dark border-2 p-3">
+            <ul class="small mb-0">
+                {% for course in courses %}
+                <li>{{ course.name }}</li>
+                {% empty %}
+                <li>No classes available yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
 {% endblock %}

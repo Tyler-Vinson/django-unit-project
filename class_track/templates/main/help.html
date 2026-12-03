@@ -1,0 +1,18 @@
+{% extends "main/base.html" %}
+{% load crispy_forms_tags %}
+
+{% block title %}Help | Class Maker{% endblock %}
+
+{% block content %}
+<section class="mx-auto" style="max-width: 32rem;">
+    <h1 class="h3 mb-4">Submit help form</h1>
+    {% for message in messages %}
+    <div class="alert alert-success">{{ message }}</div>
+    {% endfor %}
+    <form method="post" class="border border-dark border-2 p-4">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+</section>
+{% endblock %}

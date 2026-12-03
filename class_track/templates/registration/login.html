@@ -4,20 +4,28 @@
 {% block title %}Log in | Class Maker{% endblock %}
 
 {% block content %}
-<section class="mx-auto" style="max-width: 28rem;">
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
-            <h1 class="h3 mb-2">{{ heading|default:"Welcome back" }}</h1>
-            <p class="text-body-secondary mb-4">Log in to continue to Class Maker.</p>
+<section class="row g-4 align-items-stretch">
+    <div class="col-md-5">
+        <div class="card h-100 border-dark border-2">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-2">{{ heading|default:"Welcome back" }}</h1>
+                <p class="text-body-secondary mb-4">Log in to continue to Class Maker.</p>
 
-            <form method="post">
-                {% csrf_token %}
-                {% if next %}
-                    <input type="hidden" name="next" value="{{ next }}">
-                {% endif %}
-                {{ form|crispy }}
-                <button type="submit" class="btn btn-primary w-100">Log in</button>
-            </form>
+                <form method="post">
+                    {% csrf_token %}
+                    {% if next %}
+                        <input type="hidden" name="next" value="{{ next }}">
+                    {% endif %}
+                    {{ form|crispy }}
+                    <button type="submit" class="btn btn-primary w-100">Log in</button>
+                </form>
+                <a class="btn btn-sm btn-outline-secondary mt-3" href="{% url 'password_reset' %}">Forgot login</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="border border-dark border-2 h-100 d-flex align-items-center justify-content-center text-center display-4 p-5" style="min-height: 16rem;">
+            School<br>Photo
         </div>
     </div>
 </section>

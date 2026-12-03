@@ -10,6 +10,15 @@
     >
 </head>
 <body class="bg-body-tertiary">
+    <header class="border-bottom border-dark border-2 bg-body-secondary">
+        <nav class="container d-flex align-items-center gap-3 py-2">
+            <a class="fw-bold text-body text-decoration-none me-auto" href="{% url 'login_choice' %}">Class Maker</a>
+            {% block nav %}{% endblock %}
+            {% if user.is_authenticated %}
+            <span class="text-body-secondary">{{ user.get_username }}</span>
+            {% endif %}
+        </nav>
+    </header>
     <main class="container py-5">
         {% block content %}
         {% endblock %}

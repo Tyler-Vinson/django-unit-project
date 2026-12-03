@@ -17,14 +17,9 @@ Including another URLconf
 from django.contrib import admin
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import views as auth_views
-from django.contrib.auth.decorators import user_passes_test
 from django.urls import path, include
 from django.views.generic import TemplateView
-
-staff_required = user_passes_test(
-    lambda user: user.is_active and user.is_staff,
-    login_url='/login/admin/',
-)
+from class_track import views
 
 urlpatterns = [
     path(
@@ -35,12 +30,13 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path(
         'student/',
-        TemplateView.as_view(template_name='main/student_home.html'),
+        views.student_home,
         name='student_home',
     ),
+    path('help/', views.help_page, name='help'),
     path(
         'admin-portal/',
-        staff_required(TemplateView.as_view(template_name='main/admin_home.html')),
+        views.admin_home,
         name='admin_home',
     ),
     path(
