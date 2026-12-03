@@ -1,0 +1,7 @@
+{% if course.positive_count or course.neutral_count or course.negative_count %}
+<span class="badge text-bg-success">{{ course.positive_count }} positive</span>
+<span class="badge text-bg-warning">{{ course.neutral_count }} neutral</span>
+<span class="badge text-bg-danger">{{ course.negative_count }} negative</span>
+{% else %}
+<span class="text-body-secondary">No ratings yet</span>
+{% endif %}

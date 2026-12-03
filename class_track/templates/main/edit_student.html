@@ -1,0 +1,12 @@
+{% extends "main/base.html" %}
+{% block title %}Edit student | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Edit {{ student.name }}</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="btn btn-primary mt-3">Save student</button>
+    <a class="btn btn-secondary mt-3" href="{% url 'admin_home' %}">Cancel</a>
+</form>
+{% endblock %}

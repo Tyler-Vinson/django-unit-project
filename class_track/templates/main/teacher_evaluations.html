@@ -1,0 +1,34 @@
+{% extends "main/base.html" %}
+{% block title %}Teacher evaluations | Class Maker{% endblock %}
+{% block nav %}{% include "main/student_nav.html" %}{% endblock %}
+{% block content %}
+<h1 class="h3">Teacher evaluations</h1>
+{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+{% if not student %}
+<p>Ask an admin to link your login to your student record.</p>
+{% else %}
+<p>Ratings open three-quarters of the way through each school year. Counts are anonymous totals for each class.</p>
+{% for item in evaluations %}
+<div class="border rounded bg-white p-3 mb-2">
+    <p class="mb-2"><strong>{{ item.enrollment.course.name }}</strong> —
+        {{ item.course.teacher|default:"Teacher not set" }} ({{ item.enrollment.school_year }})
+        {% include "main/teacher_rating.html" with course=item.course %}
+    </p>
+    {% if item.available %}
+    <form method="post" action="{% url 'evaluate_teacher' item.enrollment.pk %}">
+        {% csrf_token %}
+        <fieldset>
+            <legend class="fs-6">Your rating</legend>
+            <label class="badge text-bg-success me-2"><input type="radio" name="rating" value="green" {% if item.enrollment.evaluation.rating == 'green' %}checked{% endif %} required> Positive</label>
+            <label class="badge text-bg-warning me-2"><input type="radio" name="rating" value="yellow" {% if item.enrollment.evaluation.rating == 'yellow' %}checked{% endif %}> Neutral</label>
+            <label class="badge text-bg-danger me-2"><input type="radio" name="rating" value="red" {% if item.enrollment.evaluation.rating == 'red' %}checked{% endif %}> Negative</label>
+        </fieldset>
+        <button class="btn btn-sm btn-outline-primary mt-2">Save rating</button>
+    </form>
+    {% else %}
+    <p class="mb-0">Available {{ item.opens|date:"M j, Y" }}.</p>
+    {% endif %}
+</div>
+{% empty %}<p>No classes to evaluate yet.</p>{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "main/base.html" %}
+{% block title %}Classes | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Manage classes</h1>
+{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+{% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+<div class="row g-4">
+    <section class="col-md-6">
+        <h2>{% if edit_course %}Edit class{% else %}Add class{% endif %}</h2>
+        <form method="post">
+            {% csrf_token %}
+            {% if edit_course %}<input type="hidden" name="course_id" value="{{ edit_course.pk }}">{% endif %}
+            {{ class_form.as_div }}
+            <button class="btn btn-primary mt-2" name="action" value="class">Save class</button>
+            {% if edit_course %}<a class="btn btn-secondary mt-2" href="{% url 'manage_classes' %}">Cancel</a>{% endif %}
+        </form>
+    </section>
+</div>
+<h2 class="mt-5">Active classes</h2>
+<div class="table-responsive">
+    <table class="table">
+        <thead><tr><th>Class</th><th>Teacher</th><th>Period</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for course in courses %}
+        <tr>
+            <td>{{ course.name }}</td>
+            <td>{{ course.teacher|default:"Not set" }}<br>{% include "main/teacher_rating.html" %}</td>
+            <td>{{ course.period|default:"Not set" }}</td>
+            <td>
+                <a class="btn btn-sm btn-outline-primary" href="?edit={{ course.pk }}">Edit</a>
+                <form method="post" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="course_id" value="{{ course.pk }}">
+                    <button class="btn btn-sm btn-outline-danger" name="action" value="archive">Archive</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}<tr><td colspan="4">No active classes.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

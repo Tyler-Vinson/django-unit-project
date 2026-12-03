@@ -1,0 +1,55 @@
+<div class="row g-4" id="schedule">
+    <div class="col-md-7">
+        <form method="post">
+            {% csrf_token %}
+            {% for slot in slots %}
+            <div class="border rounded bg-white p-3 mb-2 schedule-slot" data-period="{{ slot.number }}">
+                <label class="form-label fw-bold" for="period-{{ slot.number }}">Period {{ slot.number }}</label>
+                <select class="form-select" id="period-{{ slot.number }}" name="period_{{ slot.number }}" required>
+                    <option value="">Choose a class</option>
+                    {% for course in slot.courses %}
+                    <option value="{{ course.pk }}"{% if course.pk == slot.selected %} selected{% endif %}>
+                        {{ course.name }} — {{ course.teacher }}{% if course.archived %} (archived){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary" {% if student.graduated %}disabled{% endif %}>{{ submit_label }}</button>
+        </form>
+    </div>
+    <aside class="col-md-5">
+        <h2 class="h5">Available classes</h2>
+        <p class="small text-body-secondary">Drag a class to its period, or use the dropdown.</p>
+        <ul class="list-group">
+            {% for slot in slots %}
+                {% for course in slot.courses %}
+                    {% if not course.archived %}
+                    <li class="list-group-item draggable-course" draggable="true" data-course="{{ course.pk }}" data-period="{{ slot.number }}">
+                        {{ course.name }} — {{ course.teacher }} (period {{ slot.number }})
+                        <div class="mt-1">{% include "main/teacher_rating.html" %}</div>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </aside>
+</div>
+<script>
+    document.querySelectorAll('.draggable-course').forEach(function (course) {
+        course.addEventListener('dragstart', function (event) {
+            event.dataTransfer.setData('text/plain', course.dataset.course);
+            event.dataTransfer.setData('application/x-class-period', course.dataset.period);
+        });
+    });
+    document.querySelectorAll('.schedule-slot').forEach(function (slot) {
+        slot.addEventListener('dragover', function (event) { event.preventDefault(); });
+        slot.addEventListener('drop', function (event) {
+            event.preventDefault();
+            if (event.dataTransfer.getData('application/x-class-period') !== slot.dataset.period) {
+                return;
+            }
+            slot.querySelector('select').value = event.dataTransfer.getData('text/plain');
+        });
+    });
+</script>

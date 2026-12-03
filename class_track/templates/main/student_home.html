@@ -1,36 +1,62 @@
 {% extends "main/base.html" %}
 
 {% block title %}Student | Class Maker{% endblock %}
-
-{% block nav %}
-<a class="text-body" href="#evaluate">Evaluate</a>
-<a class="text-body" href="#change">Change schedule</a>
-<a class="text-body" href="#past">Past schedules</a>
-<a class="text-body" href="#meeting">Book meeting</a>
-<a class="text-body" href="{% url 'help' %}">Help</a>
-{% endblock %}
-
+{% block nav %}{% include "main/student_nav.html" %}{% endblock %}
 {% block content %}
-<h1 class="h3 mb-2">Future schedule</h1>
-<p id="change" class="text-body-secondary">Don't forget: no overlapping classes.</p>
-<div class="row g-4">
-    <div class="col-md-8">
-        <ul class="list-group border border-dark border-2">
-            {% for slot in slots %}
-            <li class="list-group-item py-3">&nbsp;</li>
-            {% endfor %}
-        </ul>
-    </div>
-    <div class="col-md-4">
-        <div class="border border-dark border-2 p-3">
-            <ul class="small mb-0">
-                {% for course in courses %}
-                <li>{{ course.name }}</li>
-                {% empty %}
-                <li>No classes available yet.</li>
-                {% endfor %}
-            </ul>
+<h1 class="h3 mb-3">My current schedule</h1>
+{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}
+{% if not student %}
+<p>Ask an admin to link your login to your student record.</p>
+{% elif not year %}
+<p>An admin needs to set the current school year before you can choose your schedule.</p>
+{% else %}
+<p>School year: {{ year.label }}</p>
+{% for error in errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+{% if conflicts %}
+<div class="alert alert-warning">You have multiple classes in the same period. Request a revision to resolve this.</div>
+{% endif %}
+{% if unassigned %}
+<div class="alert alert-warning">
+    These existing classes have no usable period and have been preserved:
+    {% for enrollment in unassigned %}{{ enrollment.course.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    Ask an admin to assign their periods.
+</div>
+{% endif %}
+{% if schedule_lock %}
+<p>Your schedule is locked. Changes require an admin-approved revision.</p>
+{% if latest_revision %}
+<p>Latest revision: <strong>{{ latest_revision.get_status_display }}</strong>.</p>
+{% endif %}
+{% if year_ended %}
+<p>This school year has ended; schedule changes are unavailable.</p>
+{% elif student.graduated %}
+<p>Graduated students cannot change their schedule.</p>
+{% elif latest_revision.status == 'pending' %}
+<p>Your revision request is awaiting admin review.</p>
+{% else %}
+<a href="{% url 'request_schedule_revision' %}" class="btn btn-outline-primary mb-3">Request a revision</a>
+{% endif %}
+<div class="row">
+    <div class="col-md-7">
+        {% for slot in slots %}
+        <div class="border rounded bg-white p-3 mb-2">
+            <strong>Period {{ slot.number }}</strong>
+            {% for entry in slot.entries %}
+            <div>{{ entry.course.name }} — {{ entry.course.teacher|default:"Teacher not set" }}
+                {% include "main/teacher_rating.html" with course=entry.course %}
+            </div>
+            {% empty %}<div>No class assigned.</div>{% endfor %}
         </div>
+        {% endfor %}
     </div>
 </div>
+{% elif year_ended %}
+<p>This school year has ended; schedule changes are unavailable.</p>
+{% elif student.graduated %}
+<p>Graduated students cannot change their schedule.</p>
+{% else %}
+<p>Choose a class for every period. Saving will lock your schedule.</p>
+{% include "main/schedule_editor.html" with submit_label="Save and lock schedule" %}
+{% endif %}
+{% endif %}
 {% endblock %}

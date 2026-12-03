@@ -1,0 +1,13 @@
+{% extends "main/base.html" %}
+{% block title %}School year | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Current school year</h1>
+<p>Set the year, its dates, and the number of periods. Evaluations open three-quarters of the way through the year.</p>
+{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="btn btn-primary mt-2">Save school year</button>
+</form>
+{% endblock %}

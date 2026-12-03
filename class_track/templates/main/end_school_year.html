@@ -1,0 +1,13 @@
+{% extends "main/base.html" %}
+{% block title %}End school year | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1>End school year</h1>
+<p>This archives classes for the selected year, promotes active students in grades 9–11, and marks grade 12 students as graduated. Do this only once at the end of the school year.</p>
+{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="btn btn-warning mt-2">Complete school year</button>
+</form>
+{% endblock %}

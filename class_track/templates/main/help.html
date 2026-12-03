@@ -2,6 +2,11 @@
 {% load crispy_forms_tags %}
 
 {% block title %}Help | Class Maker{% endblock %}
+{% block nav %}
+{% if user.is_authenticated %}
+    {% if user.is_staff %}{% include "main/admin_nav.html" %}{% else %}{% include "main/student_nav.html" %}{% endif %}
+{% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="mx-auto" style="max-width: 32rem;">

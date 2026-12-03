@@ -1,0 +1,12 @@
+{% extends "main/base.html" %}
+{% block title %}Request schedule revision | Class Maker{% endblock %}
+{% block nav %}{% include "main/student_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Request a schedule revision</h1>
+<p>Your current schedule stays in place until an admin approves the revision. Choose a class for every period.</p>
+{% for error in errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+{% if unassigned %}
+<p class="alert alert-warning">Classes without a usable period will be moved to your previous classes if this revision is approved.</p>
+{% endif %}
+{% include "main/schedule_editor.html" with submit_label="Submit revision for review" %}
+{% endblock %}

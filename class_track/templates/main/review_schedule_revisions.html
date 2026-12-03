@@ -1,0 +1,35 @@
+{% extends "main/base.html" %}
+{% block title %}Schedule revisions | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Schedule revision requests</h1>
+{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+{% for revision in revisions %}
+<section class="card mb-3">
+    <div class="card-body">
+        <h2 class="h5">{{ revision.schedule.student.name }} — {{ revision.schedule.school_year.label }}</h2>
+        <h3 class="h6">Current schedule</h3>
+        <ul>
+            {% for enrollment in revision.schedule.student.review_current_enrollments %}
+                {% if enrollment.school_year == revision.schedule.school_year.label %}
+                <li>Period {{ enrollment.course.period|default:"not assigned" }}: {{ enrollment.course.name }} — {{ enrollment.course.teacher }}</li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+        <h3 class="h6">Proposed schedule</h3>
+        <ul>
+            {% for item in revision.items.all %}
+            <li>Period {{ item.period }}: {{ item.course_name }} — {{ item.teacher_name }}</li>
+            {% endfor %}
+        </ul>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="revision_id" value="{{ revision.pk }}">
+            <button name="action" value="approve" class="btn btn-primary">Approve</button>
+            <button name="action" value="reject" class="btn btn-outline-danger">Reject</button>
+        </form>
+    </div>
+</section>
+{% empty %}<p>No pending revision requests.</p>{% endfor %}
+{% endblock %}
