@@ -24,7 +24,7 @@
         <tbody>
         {% for course in courses %}
         <tr>
-            <td>{{ course.name }}</td>
+            <td>{{ course.name }} {% include "main/class_info.html" %}</td>
             <td>{{ course.teacher|default:"Not set" }}<br>{% include "main/teacher_rating.html" %}</td>
             <td>{{ course.period|default:"Not set" }}</td>
             <td>

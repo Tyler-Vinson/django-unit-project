@@ -95,3 +95,7 @@ form textarea {
     background-color: #fff;
     color: var(--site-ink);
 }
+
+.class-info > summary { list-style: none; cursor: pointer; }
+.class-info > summary::-webkit-details-marker { display: none; }
+.class-info-panel { max-width: 22rem; white-space: normal; font-weight: normal; }

@@ -16,9 +16,11 @@ from .forms import (
 )
 from .models import (
     Course, Enrollment, ScheduleLock, ScheduleRevision, ScheduleRevisionItem,
-    SchoolYear, Student, YearRollover,
+    HelpRequest, SchoolYear, Student, YearRollover,
 )
-from django.core.mail import mail_admins
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.mail import send_mail
 
 
 def classes_with_ratings():
@@ -96,7 +98,7 @@ def apply_schedule(student, year, selected, enrollments):
             removed_ids.append(enrollment.pk)
         else:
             existing_ids.add(enrollment.course_id)
-    Enrollment.objects.filter(pk__in=removed_ids).update(is_current=False)
+    Enrollment.objects.filter(pk__in=removed_ids).update(is_current=False, dropped=True)
     for course in selected.values():
         if course.pk not in existing_ids:
             previous = Enrollment.objects.filter(
@@ -104,7 +106,8 @@ def apply_schedule(student, year, selected, enrollments):
             ).order_by('-pk').first()
             if previous:
                 previous.is_current = True
-                previous.save(update_fields=['is_current'])
+                previous.dropped = False
+                previous.save(update_fields=['is_current', 'dropped'])
             else:
                 Enrollment.objects.create(student=student, course=course, school_year=year.label)
 
@@ -238,7 +241,26 @@ def teacher_evaluations(request):
 
 @login_required(login_url='login')
 def past_schedules(request):
-    return render(request, 'main/past_schedules.html')
+    student = Student.objects.filter(user=request.user).first()
+    schedules = []
+    if student:
+        years = {year.label: year for year in SchoolYear.objects.all()}
+        enrollments = Enrollment.objects.filter(
+            student=student, dropped=False, is_current=False,
+        ).select_related('course').order_by('school_year', 'course__period', 'course__name')
+        grouped = {}
+        for enrollment in enrollments:
+            year = years.get(enrollment.school_year)
+            if year and year.is_current:
+                continue
+            grouped.setdefault(enrollment.school_year, []).append(enrollment)
+        schedules = [
+            {'label': label, 'enrollments': items}
+            for label, items in sorted(grouped.items(), reverse=True)
+        ]
+    return render(request, 'main/past_schedules.html', {
+        'student': student, 'schedules': schedules,
+    })
 
 
 staff_required = user_passes_test(
@@ -431,10 +453,17 @@ def help_page(request):
     form = HelpForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
-        mail_admins(
-            f'Help request from {data["name"]}',
-            f'{data["email"]}\n\n{data["message"]}',
-        )
+        HelpRequest.objects.create(**data)
+        recipients = set(
+            get_user_model().objects.filter(is_staff=True, is_active=True)
+            .exclude(email='').values_list('email', flat=True)
+        ) | {email for _, email in settings.ADMINS}
+        if recipients:
+            send_mail(
+                f'Help request from {data["name"]}',
+                f'{data["email"]}\n\n{data["message"]}',
+                None, sorted(recipients), fail_silently=True,
+            )
         messages.success(request, 'Your help request was submitted.')
         return redirect('help')
     return render(request, 'main/help.html', {'form': form})
@@ -530,4 +559,14 @@ def admin_home(request):
     return render(request, 'main/admin_home.html', {
         'forms': forms,
         'students': students,
+    })
+
+
+@staff_required
+def help_requests(request):
+    if request.method == 'POST':
+        HelpRequest.objects.filter(pk=request.POST.get('request_id')).update(resolved=True)
+        return redirect('help_requests')
+    return render(request, 'main/help_requests.html', {
+        'help_requests': HelpRequest.objects.all(),
     })

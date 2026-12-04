@@ -10,7 +10,7 @@
 <p>Ratings open three-quarters of the way through each school year. Counts are anonymous totals for each class.</p>
 {% for item in evaluations %}
 <div class="border rounded bg-white p-3 mb-2">
-    <p class="mb-2"><strong>{{ item.enrollment.course.name }}</strong> —
+    <p class="mb-2"><strong>{{ item.enrollment.course.name }}</strong> {% include "main/class_info.html" with course=item.enrollment.course %} —
         {{ item.course.teacher|default:"Teacher not set" }} ({{ item.enrollment.school_year }})
         {% include "main/teacher_rating.html" with course=item.course %}
     </p>

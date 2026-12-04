@@ -27,6 +27,7 @@
                     {% if not course.archived %}
                     <li class="list-group-item draggable-course" draggable="true" data-course="{{ course.pk }}" data-period="{{ slot.number }}">
                         {{ course.name }} — {{ course.teacher }} (period {{ slot.number }})
+                        {% include "main/class_info.html" %}
                         <div class="mt-1">{% include "main/teacher_rating.html" %}</div>
                     </li>
                     {% endif %}

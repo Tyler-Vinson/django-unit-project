@@ -43,6 +43,7 @@
             <strong>Period {{ slot.number }}</strong>
             {% for entry in slot.entries %}
             <div>{{ entry.course.name }} — {{ entry.course.teacher|default:"Teacher not set" }}
+                {% include "main/class_info.html" with course=entry.course %}
                 {% include "main/teacher_rating.html" with course=entry.course %}
             </div>
             {% empty %}<div>No class assigned.</div>{% endfor %}

@@ -33,6 +33,7 @@ urlpatterns = [
         views.student_home,
         name='student_home',
     ),
+    path('admin-portal/help-requests/', views.help_requests, name='help_requests'),
     path('help/', views.help_page, name='help'),
     path('admin-portal/classes/', views.manage_classes, name='manage_classes'),
     path('admin-portal/enrollments/', views.manage_enrollment, name='manage_enrollment'),

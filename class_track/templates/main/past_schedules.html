@@ -2,6 +2,28 @@
 {% block title %}Past schedules | Class Maker{% endblock %}
 {% block nav %}{% include "main/student_nav.html" %}{% endblock %}
 {% block content %}
-<h1>Past schedules</h1>
-<p>Past schedules are not available here yet.</p>
+<h1 class="h3">Past schedules</h1>
+{% if not student %}
+<p>Ask an admin to link your login to your student record.</p>
+{% else %}
+{% for schedule in schedules %}
+<div class="border rounded bg-white p-3 mb-3">
+    <h2 class="h5">{{ schedule.label }}</h2>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>Period</th><th>Class</th><th>Teacher</th></tr></thead>
+        <tbody>
+        {% for enrollment in schedule.enrollments %}
+        <tr>
+            <td>{{ enrollment.course.period|default:"—" }}</td>
+            <td>{{ enrollment.course.name }} {% include "main/class_info.html" with course=enrollment.course %}</td>
+            <td>{{ enrollment.course.teacher|default:"Teacher not set" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% empty %}
+<p>No past schedules yet. Schedules appear here after a school year ends.</p>
+{% endfor %}
+{% endif %}
 {% endblock %}

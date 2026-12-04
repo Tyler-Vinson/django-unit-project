@@ -36,7 +36,7 @@ class ClassManagementForm(forms.ModelForm):
 
     class Meta:
         model = Course
-        fields = ('name', 'teacher', 'period')
+        fields = ('name', 'teacher', 'period', 'description')
 
     def clean_teacher(self):
         teacher = self.cleaned_data['teacher']

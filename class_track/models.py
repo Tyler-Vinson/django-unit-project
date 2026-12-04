@@ -19,6 +19,7 @@ class Student(models.Model):
 class Course(models.Model):
     name = models.CharField(max_length=100)
     teacher = models.CharField(max_length=100, blank=True)
+    description = models.TextField(blank=True)
     period = models.PositiveSmallIntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
 
@@ -31,6 +32,7 @@ class Enrollment(models.Model):
     course = models.ForeignKey(Course, on_delete=models.PROTECT)
     school_year = models.CharField(max_length=9, help_text='Example: 2026-2027')
     is_current = models.BooleanField(default=True)
+    dropped = models.BooleanField(default=False)
 
 
 class YearRollover(models.Model):
@@ -114,3 +116,13 @@ class ScheduleRevisionItem(models.Model):
             models.UniqueConstraint(fields=('revision', 'period'), name='unique_revision_period'),
             models.UniqueConstraint(fields=('revision', 'course'), name='unique_revision_course'),
         ]
+
+class HelpRequest(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['resolved', '-created_at']

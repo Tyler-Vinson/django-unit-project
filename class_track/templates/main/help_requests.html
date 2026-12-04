@@ -1,0 +1,21 @@
+{% extends "main/base.html" %}
+{% block title %}Help requests | Class Maker{% endblock %}
+{% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
+{% block content %}
+<h1 class="h3">Help requests</h1>
+{% for item in help_requests %}
+<div class="border rounded bg-white p-3 mb-2">
+    <p class="mb-1"><strong>{{ item.name }}</strong> ({{ item.email }}) · {{ item.created_at|date:"M j, Y g:i a" }}
+        {% if item.resolved %}<span class="badge text-bg-secondary">Resolved</span>{% endif %}</p>
+    <p class="mb-2">{{ item.message|linebreaksbr }}</p>
+    {% if not item.resolved %}
+    <form method="post">{% csrf_token %}
+        <input type="hidden" name="request_id" value="{{ item.pk }}">
+        <button class="btn btn-sm btn-outline-primary">Mark resolved</button>
+    </form>
+    {% endif %}
+</div>
+{% empty %}
+<p>No help requests yet.</p>
+{% endfor %}
+{% endblock %}

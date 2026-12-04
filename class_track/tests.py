@@ -88,6 +88,17 @@ class AdminPortalTests(TestCase):
 
         self.assertContains(response, 'Your help request was submitted.')
 
+    def test_help_request_is_emailed_and_shown_to_admin(self):
+        from django.contrib.auth import get_user_model
+        from django.core import mail
+
+        get_user_model().objects.create_user('boss', email='boss@example.com', password='x', is_staff=True)
+        self.client.post(reverse('help'), {'name': 'Alex', 'email': 'alex@example.com', 'message': 'Need help'})
+        self.assertEqual(mail.outbox[0].to, ['boss@example.com'])
+        staff = get_user_model().objects.create_user('s2', password='x', is_staff=True)
+        self.client.force_login(staff)
+        self.assertContains(self.client.get(reverse('help_requests')), 'Need help')
+
     def test_login_page_has_photo_placeholder(self):
         self.assertContains(self.client.get(reverse('login')), 'School')
 
@@ -384,7 +395,7 @@ class StudentScheduleTests(TestCase):
         self.assertContains(response, reverse('teacher_evaluations'))
         self.assertContains(response, reverse('past_schedules'))
         self.assertNotContains(response, 'Your rating')
-        self.assertContains(self.client.get(reverse('past_schedules')), 'not available here yet')
+        self.assertContains(self.client.get(reverse('past_schedules')), 'No past schedules yet')
         for name in ('manage_enrollment', 'school_year_settings', 'end_school_year', 'meetings'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)
 
@@ -602,6 +613,26 @@ class StudentScheduleTests(TestCase):
         self.assertTrue(ScheduleLock.objects.filter(student=self.student, school_year=self.year).exists())
         self.assertFalse(ScheduleLock.objects.filter(student=other, school_year=self.year).exists())
         self.assertContains(self.client.get(reverse('student_home')), 'Your schedule is locked')
+
+    def test_class_info_button_shows_description(self):
+        self.math.description = 'Learn about numbers.'
+        self.math.save()
+        self.client.post(reverse('student_home'), {f'period_{n}': '' for n in range(1, 3)})
+        response = self.client.get(reverse('student_home'))
+        self.assertContains(response, 'Learn about numbers.')
+        self.assertContains(response, 'class-info')
+
+    def test_past_schedules_show_ended_years_only(self):
+        from .models import Enrollment
+
+        Enrollment.objects.create(student=self.student, course=self.math, school_year='2024-2025', is_current=False)
+        Enrollment.objects.create(student=self.student, course=self.art, school_year='2024-2025', is_current=False, dropped=True)
+        Enrollment.objects.create(student=self.student, course=self.art, school_year=self.year.label, is_current=False)
+        response = self.client.get(reverse('past_schedules'))
+        self.assertContains(response, '2024-2025')
+        self.assertContains(response, self.math.name)
+        self.assertNotContains(response, self.art.name)
+        self.assertNotContains(response, self.year.label)
 
     def test_schedule_lock_is_per_student_and_school_year(self):
         from datetime import date
