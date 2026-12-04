@@ -622,6 +622,21 @@ class StudentScheduleTests(TestCase):
         self.assertContains(response, 'Learn about numbers.')
         self.assertContains(response, 'class-info')
 
+    def test_ai_recommendation_validates_picks(self):
+        from unittest.mock import patch
+        from .ai import validate_picks
+
+        options = [{'period': 1, 'classes': [{'id': 5}]}, {'period': 2, 'classes': [{'id': 6}]}]
+        picks = {'1': {'id': 5, 'reason': 'ok'}, '2': {'id': 99}}
+        self.assertEqual(validate_picks(picks, options), {1: {'id': 5, 'reason': 'ok'}})
+        self.assertEqual(validate_picks('junk', options), {})
+        response = self.client.post(reverse('recommend_schedule'), {'interests': 'art'})
+        self.assertEqual(response.status_code, 503)
+        with patch('class_track.views.recommend_courses', return_value={1: {'id': self.math.pk, 'reason': 'x'}}):
+            response = self.client.post(reverse('recommend_schedule'), {'interests': 'math'})
+        self.assertEqual(response.json()['picks']['1']['id'], self.math.pk)
+        self.assertEqual(self.client.post(reverse('recommend_schedule'), {}).status_code, 400)
+
     def test_past_schedules_show_ended_years_only(self):
         from .models import Enrollment
 

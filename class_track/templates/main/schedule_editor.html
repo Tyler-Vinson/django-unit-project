@@ -1,3 +1,13 @@
+<section class="border rounded bg-white p-3 mb-3" id="ai-helper">
+    <h2 class="h5">Class helper</h2>
+    <p class="small text-body-secondary mb-2">Describe your interests or goals and the AI will suggest a class for each period. You can change anything before saving.</p>
+    <form id="ai-form" class="d-flex gap-2" data-url="{% url 'recommend_schedule' %}">
+        {% csrf_token %}
+        <input class="form-control" name="interests" maxlength="500" placeholder="For example: I like science and want to study engineering" required>
+        <button class="btn btn-outline-primary text-nowrap">Suggest classes</button>
+    </form>
+    <div id="ai-status" class="small mt-2" role="status"></div>
+</section>
 <div class="row g-4" id="schedule">
     <div class="col-md-7">
         <form method="post">
@@ -37,6 +47,35 @@
     </aside>
 </div>
 <script>
+    document.getElementById('ai-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var form = event.target, status = document.getElementById('ai-status');
+        status.textContent = 'Thinking…';
+        fetch(form.dataset.url, {method: 'POST', body: new FormData(form)})
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (data.error) { status.textContent = data.error; return; }
+                var notes = [];
+                document.querySelectorAll('.schedule-slot').forEach(function (slot) {
+                    var pick = data.picks[slot.dataset.period];
+                    if (!pick) { return; }
+                    slot.querySelector('select').value = pick.id;
+                    var name = slot.querySelector('select option:checked').textContent.trim();
+                    notes.push('Period ' + slot.dataset.period + ': ' + name + (pick.reason ? ' — ' + pick.reason : ''));
+                });
+                status.innerHTML = '';
+                var list = document.createElement('ul');
+                list.className = 'mb-0';
+                notes.forEach(function (note) {
+                    var item = document.createElement('li');
+                    item.textContent = note;
+                    list.appendChild(item);
+                });
+                status.appendChild(document.createTextNode(notes.length ? 'Suggestions filled in below. Review them, then save:' : 'No suggestions came back.'));
+                status.appendChild(list);
+            })
+            .catch(function () { status.textContent = 'Something went wrong. Try again.'; });
+    });
     document.querySelectorAll('.draggable-course').forEach(function (course) {
         course.addEventListener('dragstart', function (event) {
             event.dataTransfer.setData('text/plain', course.dataset.course);

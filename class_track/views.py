@@ -21,6 +21,9 @@ from .models import (
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.mail import send_mail
+from django.http import JsonResponse
+
+from .ai import RecommendationError, recommend_courses
 
 
 def classes_with_ratings():
@@ -237,6 +240,23 @@ def teacher_evaluations(request):
     return render(request, 'main/teacher_evaluations.html', {
         'student': student, 'evaluations': evaluations,
     })
+
+
+@login_required(login_url='login')
+@require_POST
+def recommend_schedule(request):
+    student = Student.objects.filter(user=request.user).first()
+    year = SchoolYear.objects.filter(is_current=True).first()
+    interests = request.POST.get('interests', '').strip()[:500]
+    if not student or not year:
+        return JsonResponse({'error': 'No schedule is available for you yet.'}, status=400)
+    if not interests:
+        return JsonResponse({'error': 'Tell the helper what you are interested in.'}, status=400)
+    try:
+        picks = recommend_courses(interests, schedule_context(student, year)['slots'])
+    except RecommendationError as error:
+        return JsonResponse({'error': str(error)}, status=503)
+    return JsonResponse({'picks': picks})
 
 
 @login_required(login_url='login')
