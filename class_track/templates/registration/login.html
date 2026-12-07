@@ -1,7 +1,7 @@
 {% extends "main/base.html" %}
 {% load crispy_forms_tags %}
 
-{% block title %}Log in | Class Maker{% endblock %}
+{% block title %}Log in | Schedule Sultan{% endblock %}
 
 {% block content %}
 <section class="row g-4 align-items-stretch">
@@ -9,7 +9,7 @@
         <div class="card h-100 border-dark border-2">
             <div class="card-body p-4">
                 <h1 class="h3 mb-2">{{ heading|default:"Welcome back" }}</h1>
-                <p class="text-body-secondary mb-4">Log in to continue to Class Maker.</p>
+                <p class="text-body-secondary mb-4">Log in to continue to Schedule Sultan.</p>
 
                 <form method="post">
                     {% csrf_token %}

@@ -18,3 +18,6 @@ class StudentAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Course)
+admin.site.site_header = 'Schedule Sultan administration'
+admin.site.site_title = 'Schedule Sultan'
+admin.site.index_title = 'Schedule Sultan administration'
