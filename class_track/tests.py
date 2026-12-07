@@ -78,29 +78,21 @@ class LoginPageTests(TestCase):
         self.assertContains(response, 'name="username"')
         self.assertContains(response, 'name="password"')
         self.assertContains(response, 'Welcome back')
+        self.assertContains(response, 'School')
 
 
 class AdminPortalTests(TestCase):
-    def test_help_page_accepts_a_request(self):
-        response = self.client.post(reverse('help'), {
-            'name': 'Alex', 'email': 'alex@example.com', 'message': 'Need help',
-        }, follow=True)
-
-        self.assertContains(response, 'Your help request was submitted.')
-
-    def test_help_request_is_emailed_and_shown_to_admin(self):
+    def test_help_request_is_accepted_emailed_and_shown_to_admin(self):
         from django.contrib.auth import get_user_model
         from django.core import mail
 
         get_user_model().objects.create_user('boss', email='boss@example.com', password='x', is_staff=True)
-        self.client.post(reverse('help'), {'name': 'Alex', 'email': 'alex@example.com', 'message': 'Need help'})
+        response = self.client.post(reverse('help'), {
+            'name': 'Alex', 'email': 'alex@example.com', 'message': 'Need help',
+        }, follow=True)
+        self.assertContains(response, 'Your help request was submitted.')
         self.assertEqual(mail.outbox[0].to, ['boss@example.com'])
-        staff = get_user_model().objects.create_user('s2', password='x', is_staff=True)
-        self.client.force_login(staff)
         self.assertContains(self.client.get(reverse('help_requests')), 'Need help')
-
-    def test_login_page_has_photo_placeholder(self):
-        self.assertContains(self.client.get(reverse('login')), 'School')
 
     def setUp(self):
         from django.contrib.auth import get_user_model
@@ -266,14 +258,21 @@ class StudentScheduleTests(TestCase):
         self.assertContains(replacement, 'Your schedule is locked')
         self.assertEqual(Enrollment.objects.filter(student=self.student, is_current=True).count(), 2)
 
-    def test_invalid_period_or_other_students_archived_course_is_rejected(self):
-        from .models import Course, Enrollment
+    def test_invalid_or_incomplete_schedule_is_rejected(self):
+        from .models import Course, Enrollment, ScheduleLock
 
         archived = Course.objects.create(name='Old class', teacher='Teacher', period=1, archived=True)
-        for data in ({'period_1': str(self.art.pk)}, {'period_1': str(archived.pk)}):
-            response = self.client.post(reverse('student_home'), data)
-            self.assertContains(response, 'Select a valid class for period 1.')
+        cases = (
+            ({'period_1': str(self.art.pk)}, 1),
+            ({'period_1': str(archived.pk)}, 1),
+            ({'period_1': str(self.math.pk)}, 2),
+        )
+        for data, period in cases:
+            with self.subTest(data=data):
+                response = self.client.post(reverse('student_home'), data)
+                self.assertContains(response, f'Select a valid class for period {period}.')
         self.assertFalse(Enrollment.objects.exists())
+        self.assertFalse(ScheduleLock.objects.exists())
 
     def test_unassigned_legacy_enrollment_is_preserved(self):
         from .models import Course, Enrollment
@@ -308,7 +307,8 @@ class StudentScheduleTests(TestCase):
             self.client.post(url, {'rating': 'green'})
             self.assertFalse(TeacherEvaluation.objects.exists())
         with patch('class_track.views.timezone.localdate', return_value=date(2027, 3, 17)):
-            self.client.post(url, {'rating': 'green'})
+            response = self.client.post(url, {'rating': 'green'})
+            self.assertRedirects(response, reverse('teacher_evaluations'))
             self.assertEqual(TeacherEvaluation.objects.get().rating, 'green')
             self.assertContains(self.client.get(reverse('teacher_evaluations')), 'Positive')
             other = get_user_model().objects.create_user(username='other')
@@ -316,15 +316,7 @@ class StudentScheduleTests(TestCase):
             self.assertEqual(self.client.post(url, {'rating': 'red'}).status_code, 404)
             self.assertEqual(TeacherEvaluation.objects.get().rating, 'green')
 
-    def test_schedule_requires_every_period(self):
-        from .models import Enrollment, ScheduleLock
-
-        response = self.client.post(reverse('student_home'), {'period_1': str(self.math.pk)})
-        self.assertContains(response, 'Select a valid class for period 2.')
-        self.assertFalse(Enrollment.objects.exists())
-        self.assertFalse(ScheduleLock.objects.exists())
-
-    def test_staff_can_link_student_set_year_and_archive_class(self):
+    def test_staff_can_manage_student_links_set_year_and_archive_class(self):
         from django.contrib.auth import get_user_model
         from .models import Enrollment, SchoolYear, Student
 
@@ -336,6 +328,12 @@ class StudentScheduleTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(Student.objects.get(pk=unlinked.pk).user_id)
+        login = get_user_model().objects.create_user(username='sam')
+        self.assertRedirects(self.client.post(reverse('edit_student', args=[unlinked.pk]), {
+            'name': 'Sam', 'grade': '10', 'user': str(login.pk),
+        }), reverse('admin_home'))
+        unlinked.refresh_from_db()
+        self.assertEqual(unlinked.user, login)
         enrollment = Enrollment.objects.create(
             student=self.student, course=self.math, school_year=self.year.label,
         )
@@ -352,20 +350,6 @@ class StudentScheduleTests(TestCase):
         })
         self.assertRedirects(response, reverse('manage_classes'))
         self.assertEqual(SchoolYear.objects.get(is_current=True).label, '2027-2028')
-
-    def test_staff_can_link_an_available_account(self):
-        from django.contrib.auth import get_user_model
-        from .models import Student
-
-        staff = get_user_model().objects.create_user(username='teacher', is_staff=True)
-        login = get_user_model().objects.create_user(username='sam')
-        student = Student.objects.create(name='Sam', grade=10)
-        self.client.force_login(staff)
-        self.assertRedirects(self.client.post(reverse('edit_student', args=[student.pk]), {
-            'name': 'Sam', 'grade': '10', 'user': str(login.pk),
-        }), reverse('admin_home'))
-        student.refresh_from_db()
-        self.assertEqual(student.user, login)
 
     def test_class_management_creates_and_protects_teacher_history(self):
         from django.contrib.auth import get_user_model
@@ -387,16 +371,13 @@ class StudentScheduleTests(TestCase):
         course.refresh_from_db()
         self.assertEqual(course.teacher, 'Ms Green')
 
-    def test_non_staff_cannot_manage_classes(self):
-        self.assertEqual(self.client.get(reverse('manage_classes')).status_code, 302)
-
     def test_feature_pages_have_separate_navigation_and_permissions(self):
         response = self.client.get(reverse('student_home'))
         self.assertContains(response, reverse('teacher_evaluations'))
         self.assertContains(response, reverse('past_schedules'))
         self.assertNotContains(response, 'Your rating')
         self.assertContains(self.client.get(reverse('past_schedules')), 'No past schedules yet')
-        for name in ('manage_enrollment', 'school_year_settings', 'end_school_year', 'meetings'):
+        for name in ('manage_classes', 'manage_enrollment', 'school_year_settings', 'end_school_year', 'meetings'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 302)
 
     def test_ratings_show_anonymous_per_class_counts_beside_teacher(self):
@@ -429,20 +410,6 @@ class StudentScheduleTests(TestCase):
             (1, 0, 0),
         )
         self.assertContains(self.client.get(reverse('teacher_evaluations')), '1 negative')
-
-    def test_evaluation_redirects_to_separate_page(self):
-        from datetime import date
-        from unittest.mock import patch
-        from .models import Enrollment
-
-        enrollment = Enrollment.objects.create(
-            student=self.student, course=self.math, school_year=self.year.label,
-        )
-        with patch('class_track.views.timezone.localdate', return_value=date(2027, 3, 17)):
-            response = self.client.post(
-                reverse('evaluate_teacher', args=[enrollment.pk]), {'rating': 'green'},
-            )
-        self.assertRedirects(response, reverse('teacher_evaluations'))
 
     def test_staff_pages_support_enrollment_and_school_year(self):
         from django.contrib.auth import get_user_model
