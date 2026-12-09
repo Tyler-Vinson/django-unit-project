@@ -66,6 +66,9 @@ python manage.py test class_track
 
 The development settings are not intended for production deployment. Help
 emails use the console backend, and meeting management is not available yet.
+Development uses non-manifest static file storage, so tests and the development
+server do not require `collectstatic`. With `DEBUG = False`, run
+`python manage.py collectstatic` as part of deployment.
 
 ## **LICENSE**
 

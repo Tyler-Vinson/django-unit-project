@@ -132,7 +132,7 @@ def student_home(request):
 
     data = schedule_context(student, year)
     lock = ScheduleLock.objects.filter(student=student, school_year=year).first()
-    latest = lock.revisions.order_by('-submitted_at', '-pk').first() if lock else None
+    latest = ScheduleRevision.objects.filter(schedule=lock).order_by('-submitted_at', '-pk').first() if lock else None
     year_ended = YearRollover.objects.filter(start_year=int(year.label[:4])).exists()
     context.update(data, schedule_lock=lock, latest_revision=latest, year_ended=year_ended)
     if request.method == 'POST':
@@ -178,7 +178,7 @@ def request_schedule_revision(request):
     if student.graduated or YearRollover.objects.filter(start_year=int(year.label[:4])).exists():
         messages.error(request, 'This schedule can no longer be changed.')
         return redirect('student_home')
-    if lock.revisions.filter(status=ScheduleRevision.Status.PENDING).exists():
+    if ScheduleRevision.objects.filter(schedule=lock, status=ScheduleRevision.Status.PENDING).exists():
         messages.error(request, 'Your existing revision request is awaiting review.')
         return redirect('student_home')
     data = schedule_context(student, year)
@@ -204,7 +204,7 @@ def request_schedule_revision(request):
                         for period, course in selected.items()
                     ])
             except IntegrityError:
-                if not lock.revisions.filter(status=ScheduleRevision.Status.PENDING).exists():
+                if not ScheduleRevision.objects.filter(schedule=lock, status=ScheduleRevision.Status.PENDING).exists():
                     raise
                 errors.append('Your existing revision request is awaiting review.')
             else:
@@ -388,7 +388,7 @@ def review_schedule_revisions(request):
             enrollments = list(Enrollment.objects.filter(
                 student=student, school_year=year.label, is_current=True,
             ).select_related('course'))
-            items = list(revision.items.select_related('course').order_by('period'))
+            items = list(ScheduleRevisionItem.objects.filter(revision=revision).select_related('course').order_by('period'))
             current_ids = sorted(item.pk for item in enrollments)
             current_courses = {item.course_id for item in enrollments}
             valid_periods = [item.period for item in items] == list(range(1, year.period_count + 1))

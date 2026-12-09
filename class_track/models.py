@@ -1,9 +1,15 @@
+from typing import TYPE_CHECKING
+
 from django.db import models
 from django.conf import settings
 from django.db.models import Q
 
+# Django creates foreign-key IDs and choice display methods dynamically.
 # Create your models here.
 class Student(models.Model):
+    if TYPE_CHECKING:
+        user_id: int | None
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
         null=True, blank=True, related_name='student_profile',
@@ -28,6 +34,9 @@ class Course(models.Model):
 
 
 class Enrollment(models.Model):
+    if TYPE_CHECKING:
+        course_id: int
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     course = models.ForeignKey(Course, on_delete=models.PROTECT)
     school_year = models.CharField(max_length=9, help_text='Example: 2026-2027')
@@ -71,6 +80,10 @@ class TeacherEvaluation(models.Model):
 
 
 class ScheduleLock(models.Model):
+    if TYPE_CHECKING:
+        student_id: int
+        school_year_id: int
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     school_year = models.ForeignKey(SchoolYear, on_delete=models.PROTECT)
     locked_at = models.DateTimeField(auto_now_add=True)
@@ -82,6 +95,9 @@ class ScheduleLock(models.Model):
 
 
 class ScheduleRevision(models.Model):
+    if TYPE_CHECKING:
+        def get_status_display(self) -> str: ...
+
     class Status(models.TextChoices):
         PENDING = 'pending', 'Pending'
         APPROVED = 'approved', 'Approved'
@@ -105,6 +121,9 @@ class ScheduleRevision(models.Model):
 
 
 class ScheduleRevisionItem(models.Model):
+    if TYPE_CHECKING:
+        course_id: int
+
     revision = models.ForeignKey(ScheduleRevision, on_delete=models.CASCADE, related_name='items')
     period = models.PositiveSmallIntegerField()
     course = models.ForeignKey(Course, on_delete=models.PROTECT)
