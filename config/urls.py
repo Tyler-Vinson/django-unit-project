@@ -43,6 +43,7 @@ urlpatterns = [
     path('admin-portal/meetings/', views.meetings, name='meetings'),
     path('admin-portal/revisions/', views.review_schedule_revisions, name='review_schedule_revisions'),
     path('admin-portal/students/<int:pk>/edit/', views.edit_student, name='edit_student'),
+    path('admin-portal/students/<int:pk>/login/', views.create_student_login, name='create_student_login'),
     path('student/schedule/revision/', views.request_schedule_revision, name='request_schedule_revision'),
     path('student/evaluations/', views.teacher_evaluations, name='teacher_evaluations'),
     path('student/past-schedules/', views.past_schedules, name='past_schedules'),

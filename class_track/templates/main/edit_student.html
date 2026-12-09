@@ -3,6 +3,14 @@
 {% block nav %}{% include "main/admin_nav.html" %}{% endblock %}
 {% block content %}
 <h1>Edit {{ student.name }}</h1>
+{% for message in messages %}
+<div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+{% endfor %}
+{% if student.user %}
+<p>Linked login: {{ student.user.username }}</p>
+{% else %}
+<p><a href="{% url 'create_student_login' student.pk %}">Create a student login</a></p>
+{% endif %}
 <form method="post">
     {% csrf_token %}
     {{ form.as_div }}

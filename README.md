@@ -48,9 +48,11 @@ The project is designed to make school scheduling easier for students and admini
    ```
 
 5. Open `http://127.0.0.1:8000/`. Sign in as an administrator to set up a school year,
-   classes, and students. Create student login accounts in Django admin at
-   `http://127.0.0.1:8000/admin/`, then link each student to an account in the
-   administrator portal.
+   classes, and students. In the administrator portal, choose **Edit student /
+   link login**, then create a student login or select an existing active non-staff,
+   non-superuser account. Give the login details to the student securely. Student
+   logins cannot access the administrator portal or Django admin; access is
+   controlled by the account's staff status.
 
 To enable AI recommendations, set the `AI_API_KEY` environment variable before
 starting the server. `AI_MODEL` and `AI_BASE_URL` can optionally be set for an

@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 from django.core.validators import RegexValidator
 
 from .models import Course, Enrollment, SchoolYear, Student, TeacherEvaluation, YearRollover
@@ -13,9 +14,15 @@ class StudentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['user'].queryset = get_user_model().objects.filter(
-            is_active=True, is_staff=False
+            is_active=True, is_staff=False, is_superuser=False
         ).order_by('username')
         self.fields['user'].help_text = 'Optionally link an existing student login.'
+
+
+class StudentLoginForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ('username',)
 
 
 class HelpForm(forms.Form):

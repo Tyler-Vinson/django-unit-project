@@ -103,6 +103,71 @@ class AdminPortalTests(TestCase):
         self.client.force_login(self.staff)
         self.url = reverse('admin_home')
 
+    def test_create_and_link_student_login_without_admin_access(self):
+        from django.contrib.auth import get_user_model
+        from .models import Student
+
+        student = Student.objects.create(name='Alex', grade=9)
+        url = reverse('create_student_login', args=[student.pk])
+        response = self.client.post(url, {
+            'username': 'alex', 'password1': 'Safe-password-987!',
+            'password2': 'Safe-password-987!', 'is_staff': 'on', 'is_superuser': 'on',
+        })
+        self.assertRedirects(response, self.url)
+        student.refresh_from_db()
+        user = student.user
+        self.assertTrue(user.check_password('Safe-password-987!'))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertEqual(get_user_model().objects.filter(username='alex').count(), 1)
+
+        self.client.logout()
+        self.assertTrue(self.client.login(username='alex', password='Safe-password-987!'))
+        self.assertEqual(self.client.get(reverse('student_home')).status_code, 200)
+        for path in (reverse('admin_home'), reverse('create_student_login', args=[student.pk]), reverse('admin:index')):
+            self.assertEqual(self.client.get(path).status_code, 302)
+        self.assertEqual(self.client.post(url, {
+            'username': 'other', 'password1': 'Safe-password-987!', 'password2': 'Safe-password-987!',
+        }).status_code, 302)
+        self.assertFalse(get_user_model().objects.filter(username='other').exists())
+
+    def test_login_creation_rejects_invalid_password_and_existing_link(self):
+        from django.contrib.auth import get_user_model
+        from .models import Student
+
+        student = Student.objects.create(name='Alex', grade=9)
+        url = reverse('create_student_login', args=[student.pk])
+        response = self.client.post(url, {
+            'username': 'alex', 'password1': 'password1', 'password2': 'different',
+        })
+        self.assertContains(response, 'The two password fields didn')
+        self.assertFalse(get_user_model().objects.filter(username='alex').exists())
+        student.user = get_user_model().objects.create_user('existing', password='old')
+        student.save()
+        self.client.post(url, {
+            'username': 'alex', 'password1': 'Safe-password-987!', 'password2': 'Safe-password-987!',
+        })
+        student.refresh_from_db()
+        self.assertEqual(student.user.username, 'existing')
+        self.assertFalse(get_user_model().objects.filter(username='alex').exists())
+
+    def test_existing_student_login_can_be_linked_but_privileged_accounts_cannot(self):
+        from django.contrib.auth import get_user_model
+        from .models import Student
+
+        users = get_user_model().objects
+        student = Student.objects.create(name='Alex', grade=9)
+        normal = users.create_user('student-login', password='test-password')
+        unusual_superuser = users.create_user('superuser', is_superuser=True, is_staff=False)
+        url = reverse('edit_student', args=[student.pk])
+        response = self.client.post(url, {'name': 'Alex', 'grade': '9', 'user': unusual_superuser.pk})
+        self.assertContains(response, 'Select a valid choice')
+        student.refresh_from_db()
+        self.assertIsNone(student.user)
+        self.assertEqual(self.client.post(url, {'name': 'Alex', 'grade': '9', 'user': normal.pk}).status_code, 302)
+        student.refresh_from_db()
+        self.assertEqual(student.user, normal)
+
     def test_add_student_and_show_empty_class_lists(self):
         from .models import Student
 

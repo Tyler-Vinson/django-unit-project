@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     ClassManagementForm, CourseForm, EnrollmentForm, HelpForm, RolloverForm,
-    SchoolYearForm, StudentForm, TeacherEvaluationForm,
+    SchoolYearForm, StudentForm, StudentLoginForm, TeacherEvaluationForm,
 )
 from .models import (
     Course, Enrollment, ScheduleLock, ScheduleRevision, ScheduleRevisionItem,
@@ -445,6 +445,29 @@ def edit_student(request, pk):
     return render(request, 'main/edit_student.html', {'form': form, 'student': student})
 
 
+@staff_required
+@transaction.atomic
+def create_student_login(request, pk):
+    students = Student.objects
+    if request.method == 'POST':
+        students = students.select_for_update()
+    student = get_object_or_404(students, pk=pk)
+    if student.user_id:
+        messages.error(request, 'This student already has a linked login.')
+        return redirect('edit_student', pk=student.pk)
+    form = StudentLoginForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save(commit=False)
+        user.is_staff = False
+        user.is_superuser = False
+        user.save()
+        student.user = user
+        student.save(update_fields=['user'])
+        messages.success(request, 'Student login created and linked.')
+        return redirect('admin_home')
+    return render(request, 'main/create_student_login.html', {'form': form, 'student': student})
+
+
 @login_required(login_url='login')
 @require_POST
 def evaluate_teacher(request, pk):
@@ -538,7 +561,7 @@ def end_school_year(request):
     lambda user: user.is_active and user.is_staff, login_url='/login/admin/'
 )
 def admin_home(request):
-    students = Student.objects.prefetch_related(
+    students = Student.objects.select_related('user').prefetch_related(
         Prefetch(
             'enrollment_set',
             queryset=Enrollment.objects.filter(is_current=True).select_related('course'),

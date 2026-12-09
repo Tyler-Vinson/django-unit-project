@@ -30,6 +30,7 @@
 <div class="card h-100 border-dark border-2">
     <div class="card-body">
         <h3 class="h5">Name: {{ student.name }}</h3>
+        <p class="mb-1">Login: {% if student.user %}{{ student.user.username }}{% else %}Not linked{% endif %}</p>
         <p><a href="{% url 'edit_student' student.pk %}">Edit student / link login</a></p>
         <p class="mb-1">Grade: {{ student.grade }}</p>
         <p>Status: {% if student.graduated %}Graduated{% else %}Active{% endif %}</p>
